@@ -15,8 +15,6 @@ import (
 
 const instrumentationName = "github.com/ss49919201/ccfat"
 
-// SetupLogs は OTLP ログ送信が有効なとき、slog を stderr と OTel の両方へ出す。
-// OTEL_EXPORTER_OTLP_LOGS_ENDPOINT または OTEL_EXPORTER_OTLP_ENDPOINT が無い場合は何もしない。
 func SetupLogs(ctx context.Context) (shutdown func(context.Context) error, err error) {
 	if os.Getenv("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT") == "" && os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
 		return func(context.Context) error { return nil }, nil
@@ -27,7 +25,6 @@ func SetupLogs(ctx context.Context) (shutdown func(context.Context) error, err e
 		return nil, err
 	}
 
-	// resource.Default() と semconv の SchemaURL が食い違うと Merge が失敗するため schemaless で足す
 	res, err := resource.Merge(
 		resource.Default(),
 		resource.NewSchemaless(semconv.ServiceName("ccfat")),

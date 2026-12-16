@@ -10,7 +10,6 @@ import (
 	"github.com/ss49919201/ccfat/internal/store"
 )
 
-// API からリダイレクトされる際の ?error= の値と表示メッセージの対応
 var errorMessages = map[string]string{
 	"invalid_credentials": "ユーザー名またはパスワードが違います",
 	"invalid_brew":        "入力内容に誤りがあります",
@@ -32,10 +31,6 @@ func newLayoutData(r *http.Request, title string, signedIn bool) layoutData {
 	}
 }
 
-// 抽出記録一覧ページを返すハンドラ
-// 抽出記録を追加できる
-// ログイン必要
-// ログインしてなかったらSignInページへリダイレクト
 func BrewListHandler(st *store.Store) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		userID, ok := session.UserID(r, st)
@@ -55,7 +50,6 @@ func BrewListHandler(st *store.Store) http.Handler {
 			return
 		}
 
-		// 登録済みの豆を選んだときに焙煎度を自動で選択するため
 		beanRoasts := make(map[string]store.Roast, len(beans))
 		for _, b := range beans {
 			beanRoasts[b.Name] = b.Roast
@@ -77,7 +71,6 @@ func BrewListHandler(st *store.Store) http.Handler {
 	})
 }
 
-// SignInページを返すハンドラ
 func SignInHandler(st *store.Store) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := session.UserID(r, st); ok {

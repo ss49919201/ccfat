@@ -7,7 +7,6 @@ import (
 	"time"
 )
 
-// Middleware は各リクエストを slog に記録する（stderr / OTel へ送られる）。
 func Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()

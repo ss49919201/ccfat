@@ -83,7 +83,7 @@ func run() error {
 
 		httpsSrv := newServer(*httpsAddr, handler)
 		httpsSrv.TLSConfig = m.TLSConfig()
-		// HTTP-01 チャレンジに応答し、それ以外は HTTPS へリダイレクトする
+
 		httpSrv := newServer(*httpAddr, m.HTTPHandler(nil))
 		servers = append(servers, httpsSrv, httpSrv)
 

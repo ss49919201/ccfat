@@ -45,8 +45,6 @@ type Store struct {
 	db *sql.DB
 }
 
-// Open は dsn で MySQL に接続する。
-// スキーマの適用は Migrate で別途行う。
 func Open(ctx context.Context, dsn string) (*Store, error) {
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {
@@ -59,7 +57,6 @@ func Open(ctx context.Context, dsn string) (*Store, error) {
 	return &Store{db: db}, nil
 }
 
-// Migrate は dsn の MySQL にスキーマの DDL を適用する。
 func Migrate(ctx context.Context, dsn string) error {
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {
@@ -102,7 +99,6 @@ func (s *Store) Close() error {
 	return s.db.Close()
 }
 
-// ValidName は英数字・アンダースコア・ハイフンの3〜32文字。
 func ValidName(name string) bool {
 	if len(name) < 3 || len(name) > 32 {
 		return false
@@ -162,7 +158,6 @@ func (s *Store) CreateUser(ctx context.Context, name, password string) (int64, e
 	return userID, tx.Commit()
 }
 
-// Authenticate はユーザー名とパスワードを検証し、ユーザーIDを返す。
 func (s *Store) Authenticate(ctx context.Context, name, password string) (int64, error) {
 	var (
 		userID     int64
@@ -175,7 +170,7 @@ func (s *Store) Authenticate(ctx context.Context, name, password string) (int64,
 		WHERE u.name = ?`, name,
 	).Scan(&userID, &hash, &salt, &iterations)
 	if errors.Is(err, sql.ErrNoRows) {
-		// ユーザーの存在有無で応答時間に差が出ないようにハッシュ計算だけ行う
+
 		if _, err := hashPassword(ctx, password, make([]byte, saltLen), pbkdf2Iterations); err != nil {
 			return 0, err
 		}
@@ -195,8 +190,6 @@ func (s *Store) Authenticate(ctx context.Context, name, password string) (int64,
 	return userID, nil
 }
 
-// CreateSession はログインセッションを作成し、Cookie に載せるトークンを返す。
-// DB にはトークンのハッシュのみ保存する。
 func (s *Store) CreateSession(ctx context.Context, userID int64) (string, time.Time, error) {
 	token := rand.Text()
 	now := time.Now()
@@ -227,7 +220,6 @@ func (s *Store) DeleteSession(ctx context.Context, token string) error {
 	return err
 }
 
-// Roast は豆の焙煎度。空文字は未設定。
 type Roast string
 
 const (
@@ -238,7 +230,6 @@ const (
 	RoastDark        Roast = "dark"
 )
 
-// Roasts は選択肢として表示する順の焙煎度一覧。
 var Roasts = []Roast{RoastLight, RoastMediumLight, RoastMedium, RoastMediumDark, RoastDark}
 
 func (r Roast) Valid() bool {
@@ -298,7 +289,6 @@ type Brew struct {
 	Note        string
 }
 
-// Ratio は粉:湯の比率を "1:15.0" の形式で返す。
 func (b Brew) Ratio() string {
 	if b.DoseG == 0 {
 		return "-"
@@ -343,9 +333,6 @@ type NewBrew struct {
 	Note        string
 }
 
-// CreateBrew は抽出記録を追加する。豆が未登録なら同時に登録する。
-// 登録済みの豆でも焙煎度が指定されていれば更新する。
-// 抽出日時は保存時刻を記録する。
 func (s *Store) CreateBrew(ctx context.Context, userID int64, nb NewBrew) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -378,7 +365,6 @@ func (s *Store) CreateBrew(ctx context.Context, userID int64, nb NewBrew) error 
 	return tx.Commit()
 }
 
-// パスワードハッシュの計算は CPU を占有するため、同時実行数を制限して他のリクエストの処理余地を残す
 var hashSem = make(chan struct{}, max(1, runtime.GOMAXPROCS(0)/2))
 
 func hashPassword(ctx context.Context, password string, salt []byte, iterations int) ([]byte, error) {

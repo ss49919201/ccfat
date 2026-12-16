@@ -12,12 +12,10 @@ import (
 
 const sweepInterval = time.Minute
 
-// Limiter はキーごとのトークンバケットでリクエスト数を制限する。
-// 状態はメモリ上に持つため、プロセス再起動でリセットされる。
 type Limiter struct {
 	limit rate.Limit
 	burst int
-	// この時間アクセスがなければバケットは満杯に戻っているので、エントリを捨ててよい
+
 	idleTTL time.Duration
 
 	mu        sync.Mutex
@@ -30,7 +28,6 @@ type entry struct {
 	lastSeen time.Time
 }
 
-// New は every ごとに1回、最大 burst 回まで連続で許可する Limiter を返す。
 func New(every time.Duration, burst int) *Limiter {
 	return &Limiter{
 		limit:   rate.Every(every),
@@ -40,7 +37,6 @@ func New(every time.Duration, burst int) *Limiter {
 	}
 }
 
-// Allow は key のリクエストを許可するならトークンを1つ消費して true を返す。
 func (l *Limiter) Allow(key string) bool {
 	now := time.Now()
 
@@ -65,9 +61,6 @@ func (l *Limiter) Allow(key string) bool {
 	return e.lim.AllowN(now, 1)
 }
 
-// ClientKey はリクエスト元を識別するキーを返す。
-// リバースプロキシを挟まず直接待ち受ける前提で RemoteAddr を使う。
-// IPv6 は1契約に /64 が割り当てられることが多いため /64 単位でまとめる。
 func ClientKey(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

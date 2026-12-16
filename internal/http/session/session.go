@@ -9,7 +9,6 @@ import (
 
 const cookieName = "session"
 
-// UserID はリクエストの Cookie からログイン中のユーザーIDを返す。
 func UserID(r *http.Request, st *store.Store) (int64, bool) {
 	c, err := r.Cookie(cookieName)
 	if err != nil {

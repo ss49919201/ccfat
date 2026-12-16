@@ -13,14 +13,8 @@ import (
 	"github.com/ss49919201/ccfat/internal/store"
 )
 
-// ページに対応したAPI
-// ページのフォームから POST され、処理後にページへリダイレクトする。
-// エラー時は ?error=<code> を付けて元のページへ戻す。
-
 const maxFormBytes = 64 << 10
 
-// SignInページに対応するAPI
-// 総当たり対策として、リクエスト元ごと・ユーザー名ごとに試行回数を制限する。
 func SignInHandler(st *store.Store, clientLimiter, nameLimiter *ratelimit.Limiter) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !clientLimiter.Allow(ratelimit.ClientKey(r)) {
@@ -32,7 +26,6 @@ func SignInHandler(st *store.Store, clientLimiter, nameLimiter *ratelimit.Limite
 		name := r.PostFormValue("name")
 		password := r.PostFormValue("password")
 
-		// 登録できない形式のユーザー名は存在し得ないので、ハッシュ計算せずに弾く
 		if !store.ValidName(name) {
 			redirectError(w, r, "/signin", "invalid_credentials")
 			return
@@ -71,7 +64,6 @@ func SignOutHandler(st *store.Store) http.Handler {
 	})
 }
 
-// 抽出記録一覧ページに対応するAPI (抽出記録の追加)
 func CreateBrewHandler(st *store.Store) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		userID, ok := session.UserID(r, st)
@@ -137,8 +129,6 @@ func parseNewBrew(r *http.Request) (store.NewBrew, bool) {
 	return nb, true
 }
 
-// startSession は新しいセッションを発行して Cookie に設定する。
-// 既存のセッションがあれば、置き換えた後も有効なまま残らないよう削除する。
 func startSession(w http.ResponseWriter, r *http.Request, st *store.Store, userID int64) error {
 	if token, ok := session.Token(r); ok {
 		if err := st.DeleteSession(r.Context(), token); err != nil {
