@@ -10,15 +10,13 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"net/url"
-	"os"
 	"runtime"
 	"slices"
+	"strings"
 	"time"
 	"unicode/utf8"
 
-	"modernc.org/sqlite"
-	sqlite3 "modernc.org/sqlite/lib"
+	"github.com/go-sql-driver/mysql"
 )
 
 var (
@@ -35,6 +33,9 @@ const (
 	pbkdf2Iterations = 600_000
 	pbkdf2KeyLen     = 32
 	saltLen          = 16
+
+	mysqlErrDupEntry   = 1062
+	mysqlErrDupKeyName = 1061
 )
 
 //go:embed schema.sql
@@ -44,15 +45,10 @@ type Store struct {
 	db *sql.DB
 }
 
-// Open は path の sqlite ファイルを開く。
-// 意図しない場所に空の DB が作られないよう、ファイルが存在しない場合はエラーにする。
+// Open は dsn で MySQL に接続する。
 // スキーマの適用は Migrate で別途行う。
-func Open(ctx context.Context, path string) (*Store, error) {
-	if _, err := os.Stat(path); err != nil {
-		return nil, fmt.Errorf("database file %q: %w", path, err)
-	}
-
-	db, err := sql.Open("sqlite", dsn(path, "rw"))
+func Open(ctx context.Context, dsn string) (*Store, error) {
+	db, err := sql.Open("mysql", dsn)
 	if err != nil {
 		return nil, err
 	}
@@ -63,28 +59,43 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	return &Store{db: db}, nil
 }
 
-// Migrate は path の sqlite ファイルにスキーマの DDL を適用する。
-// ファイルが存在しない場合は作成する。
-func Migrate(ctx context.Context, path string) error {
-	db, err := sql.Open("sqlite", dsn(path, "rwc"))
+// Migrate は dsn の MySQL にスキーマの DDL を適用する。
+func Migrate(ctx context.Context, dsn string) error {
+	db, err := sql.Open("mysql", dsn)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
 
-	if _, err := db.ExecContext(ctx, schema); err != nil {
-		return fmt.Errorf("apply schema: %w", err)
+	if err := db.PingContext(ctx); err != nil {
+		return err
+	}
+
+	for _, stmt := range splitStatements(schema) {
+		if _, err := db.ExecContext(ctx, stmt); err != nil {
+			if isMySQLError(err, mysqlErrDupKeyName) {
+				continue
+			}
+			return fmt.Errorf("apply schema: %w", err)
+		}
 	}
 	return nil
 }
 
-func dsn(path, mode string) string {
-	q := url.Values{}
-	q.Add("mode", mode)
-	q.Add("_pragma", "foreign_keys(1)")
-	q.Add("_pragma", "busy_timeout(5000)")
-	q.Add("_pragma", "journal_mode(WAL)")
-	return "file:" + path + "?" + q.Encode()
+func splitStatements(sqlText string) []string {
+	var stmts []string
+	for _, part := range strings.Split(sqlText, ";") {
+		stmt := strings.TrimSpace(part)
+		if stmt != "" {
+			stmts = append(stmts, stmt)
+		}
+	}
+	return stmts
+}
+
+func isMySQLError(err error, number uint16) bool {
+	var mysqlErr *mysql.MySQLError
+	return errors.As(err, &mysqlErr) && mysqlErr.Number == number
 }
 
 func (s *Store) Close() error {
@@ -133,7 +144,7 @@ func (s *Store) CreateUser(ctx context.Context, name, password string) (int64, e
 	now := time.Now().Unix()
 	res, err := tx.ExecContext(ctx, `INSERT INTO users (name, created_at) VALUES (?, ?)`, name, now)
 	if err != nil {
-		if sqliteErr, ok := errors.AsType[*sqlite.Error](err); ok && sqliteErr.Code() == sqlite3.SQLITE_CONSTRAINT_UNIQUE {
+		if isMySQLError(err, mysqlErrDupEntry) {
 			return 0, ErrNameTaken
 		}
 		return 0, err
@@ -344,8 +355,8 @@ func (s *Store) CreateBrew(ctx context.Context, userID int64, nb NewBrew) error 
 
 	now := time.Now().Unix()
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO beans (user_id, name, roast, created_at) VALUES (?, ?, ?, ?)
-		ON CONFLICT (user_id, name) DO UPDATE SET roast = excluded.roast WHERE excluded.roast != ''`,
+		INSERT INTO beans (user_id, name, roast, created_at) VALUES (?, ?, ?, ?) AS new
+		ON DUPLICATE KEY UPDATE roast = IF(new.roast != '', new.roast, beans.roast)`,
 		userID, nb.BeanName, nb.BeanRoast, now,
 	); err != nil {
 		return err

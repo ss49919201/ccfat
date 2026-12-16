@@ -19,15 +19,15 @@ func main() {
 }
 
 func run() error {
-	dbPath := flag.String("db", "ccfat.db", "sqlite database file path")
+	dsn := flag.String("dsn", "ccfat:ccfat@tcp(127.0.0.1:3306)/ccfat?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci", "MySQL DSN")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := store.Migrate(ctx, *dbPath); err != nil {
+	if err := store.Migrate(ctx, *dsn); err != nil {
 		return err
 	}
-	slog.Info("migration completed", "db", *dbPath)
+	slog.Info("migration completed")
 	return nil
 }

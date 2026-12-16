@@ -18,9 +18,6 @@ import (
 // ページのフォームから POST され、処理後にページへリダイレクトする。
 // エラー時は ?error=<code> を付けて元のページへ戻す。
 
-// 永続化はsqlite
-// users, user_password, password_login_session, brews, beans
-
 const maxFormBytes = 64 << 10
 
 // SignInページに対応するAPI

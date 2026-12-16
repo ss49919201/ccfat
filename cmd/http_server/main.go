@@ -27,7 +27,7 @@ func main() {
 
 func run() error {
 	addr := flag.String("addr", ":8080", "listen address (used when -domain is empty)")
-	dbPath := flag.String("db", "ccfat.db", "sqlite database file path")
+	dsn := flag.String("dsn", "ccfat:ccfat@tcp(127.0.0.1:3306)/ccfat?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci", "MySQL DSN")
 	domains := flag.String("domain", "", "comma-separated domains to serve over HTTPS with autocert (Let's Encrypt)")
 	httpAddr := flag.String("http-addr", ":80", "listen address for ACME HTTP-01 challenge and HTTPS redirect (autocert only)")
 	httpsAddr := flag.String("https-addr", ":443", "listen address for HTTPS (autocert only)")
@@ -38,7 +38,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	st, err := store.Open(ctx, *dbPath)
+	st, err := store.Open(ctx, *dsn)
 	if err != nil {
 		return err
 	}

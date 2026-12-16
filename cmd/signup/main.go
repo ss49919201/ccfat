@@ -26,7 +26,7 @@ func main() {
 }
 
 func run() error {
-	dbPath := flag.String("db", "ccfat.db", "sqlite database file path")
+	dsn := flag.String("dsn", "ccfat:ccfat@tcp(127.0.0.1:3306)/ccfat?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci", "MySQL DSN")
 	name := flag.String("name", "", "user name (3-32 chars: letters, digits, _, -)")
 	flag.Parse()
 
@@ -42,7 +42,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	st, err := store.Open(ctx, *dbPath)
+	st, err := store.Open(ctx, *dsn)
 	if err != nil {
 		return err
 	}
