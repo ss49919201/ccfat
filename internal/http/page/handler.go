@@ -5,7 +5,6 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/ss49919201/ccfat/internal/http/session"
 	"github.com/ss49919201/ccfat/internal/store"
@@ -68,14 +67,12 @@ func BrewListHandler(st *store.Store) http.Handler {
 			Beans      []store.Bean
 			BeanRoasts map[string]store.Roast
 			Roasts     []store.Roast
-			Now        string
 		}{
 			layoutData: newLayoutData(r, "抽出記録", true),
 			Brews:      brews,
 			Beans:      beans,
 			BeanRoasts: beanRoasts,
 			Roasts:     store.Roasts,
-			Now:        time.Now().Format("2006-01-02T15:04"),
 		})
 	})
 }
@@ -175,7 +172,6 @@ a { color: var(--accent); }
 }
 form.grid {
 	display: grid;
-	/* 狭い画面では1列にし、datetime-local の表示切れを防ぐ */
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
 	gap: 12px;
 }
@@ -193,35 +189,6 @@ input, select, textarea {
 	max-width: 100%;
 	min-width: 0;
 }
-/* iOS WebKit は date/time 系を MenulistButton として描画し、width:100% を
-   無視して content-box + 大きな min-width を強制する。appearance:none で止める。 */
-input[type="date"],
-input[type="time"],
-input[type="datetime-local"],
-input[type="month"],
-input[type="week"] {
-	-webkit-appearance: none;
-	appearance: none;
-	display: block;
-	box-sizing: border-box;
-	width: 100%;
-	max-width: 100%;
-	min-width: 0;
-	text-align: left;
-}
-input[type="date"]::-webkit-date-and-time-value,
-input[type="time"]::-webkit-date-and-time-value,
-input[type="datetime-local"]::-webkit-date-and-time-value,
-input[type="month"]::-webkit-date-and-time-value,
-input[type="week"]::-webkit-date-and-time-value {
-	margin: 0;
-	text-align: left;
-	min-height: 1.2em;
-	min-height: 1lh;
-}
-input::-webkit-datetime-edit { padding: 0; }
-input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
-input::-webkit-calendar-picker-indicator { padding-block: 0; margin-block: 0; cursor: pointer; }
 textarea { min-height: 64px; resize: vertical; }
 button {
 	font: inherit;
@@ -267,7 +234,6 @@ var brewListTmpl = newPageTmpl(`{{define "content"}}
 
 <section class="card">
 	<form class="grid" method="post" action="/api/brews">
-		<label class="full">日時<input type="datetime-local" name="brewed_at" value="{{.Now}}" required></label>
 		<label>豆<input id="bean-name" name="bean_name" list="beans" required maxlength="100"></label>
 		<datalist id="beans">{{range .Beans}}<option value="{{.Name}}">{{end}}</datalist>
 		<label>焙煎度

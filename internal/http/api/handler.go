@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/ss49919201/ccfat/internal/http/ratelimit"
@@ -107,12 +106,7 @@ func parseNewBrew(r *http.Request) (store.NewBrew, bool) {
 		return nb, false
 	}
 
-	brewedAt, err := time.ParseInLocation("2006-01-02T15:04", r.PostFormValue("brewed_at"), time.Local)
-	if err != nil {
-		return nb, false
-	}
-	nb.BrewedAt = brewedAt
-
+	var err error
 	if nb.DoseG, err = strconv.ParseFloat(r.PostFormValue("dose_g"), 64); err != nil || nb.DoseG <= 0 {
 		return nb, false
 	}

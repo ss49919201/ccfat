@@ -335,7 +335,6 @@ func (s *Store) ListBrews(ctx context.Context, userID int64) ([]Brew, error) {
 type NewBrew struct {
 	BeanName    string
 	BeanRoast   Roast
-	BrewedAt    time.Time
 	DoseG       float64
 	WaterG      float64
 	WaterTempC  *float64
@@ -346,6 +345,7 @@ type NewBrew struct {
 
 // CreateBrew は抽出記録を追加する。豆が未登録なら同時に登録する。
 // 登録済みの豆でも焙煎度が指定されていれば更新する。
+// 抽出日時は保存時刻を記録する。
 func (s *Store) CreateBrew(ctx context.Context, userID int64, nb NewBrew) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -371,7 +371,7 @@ func (s *Store) CreateBrew(ctx context.Context, userID int64, nb NewBrew) error 
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO brews (user_id, bean_id, brewed_at, dose_g, water_g, water_temp_c, brew_time_sec, grind, note, created_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		userID, beanID, nb.BrewedAt.Unix(), nb.DoseG, nb.WaterG, nb.WaterTempC, nb.BrewTimeSec, nb.Grind, nb.Note, now,
+		userID, beanID, now, nb.DoseG, nb.WaterG, nb.WaterTempC, nb.BrewTimeSec, nb.Grind, nb.Note, now,
 	); err != nil {
 		return err
 	}
