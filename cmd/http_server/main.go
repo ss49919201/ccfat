@@ -15,6 +15,7 @@ import (
 	"golang.org/x/crypto/acme/autocert"
 
 	apphttp "github.com/ss49919201/ccfat/internal/http"
+	"github.com/ss49919201/ccfat/internal/otelx"
 	"github.com/ss49919201/ccfat/internal/store"
 )
 
@@ -41,6 +42,18 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	shutdownLogs, err := otelx.SetupLogs(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := shutdownLogs(shutdownCtx); err != nil {
+			slog.Error("otel logs shutdown failed", "error", err)
+		}
+	}()
 
 	st, err := store.Open(ctx, *dsn)
 	if err != nil {
