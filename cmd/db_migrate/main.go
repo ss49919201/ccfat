@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"log/slog"
 	"os"
@@ -19,8 +20,12 @@ func main() {
 }
 
 func run() error {
-	dsn := flag.String("dsn", "ccfat:ccfat@tcp(127.0.0.1:3306)/ccfat?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci", "MySQL DSN")
+	dsn := flag.String("dsn", "", "MySQL DSN (required)")
 	flag.Parse()
+
+	if *dsn == "" {
+		return errors.New("-dsn is required")
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

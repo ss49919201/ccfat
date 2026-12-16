@@ -26,12 +26,15 @@ func main() {
 }
 
 func run() error {
-	dsn := flag.String("dsn", "ccfat:ccfat@tcp(127.0.0.1:3306)/ccfat?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci", "MySQL DSN")
+	dsn := flag.String("dsn", "", "MySQL DSN (required)")
 	name := flag.String("name", "", "user name (3-32 chars: letters, digits, _, -)")
 	flag.Parse()
 
+	if *dsn == "" {
+		return errors.New("-dsn is required")
+	}
 	if *name == "" {
-		return errors.New("name is required")
+		return errors.New("-name is required")
 	}
 
 	password, err := readPassword()

@@ -27,13 +27,17 @@ func main() {
 
 func run() error {
 	addr := flag.String("addr", ":8080", "listen address (used when -domain is empty)")
-	dsn := flag.String("dsn", "ccfat:ccfat@tcp(127.0.0.1:3306)/ccfat?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci", "MySQL DSN")
+	dsn := flag.String("dsn", "", "MySQL DSN (required)")
 	domains := flag.String("domain", "", "comma-separated domains to serve over HTTPS with autocert (Let's Encrypt)")
 	httpAddr := flag.String("http-addr", ":80", "listen address for ACME HTTP-01 challenge and HTTPS redirect (autocert only)")
 	httpsAddr := flag.String("https-addr", ":443", "listen address for HTTPS (autocert only)")
 	certCache := flag.String("cert-cache", "certs", "directory to cache certificates (autocert only)")
 	acmeEmail := flag.String("acme-email", "", "contact email for the ACME account (autocert only, optional)")
 	flag.Parse()
+
+	if *dsn == "" {
+		return errors.New("-dsn is required")
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
