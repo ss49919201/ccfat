@@ -71,11 +71,11 @@ func run() error {
 		servers = append(servers, httpsSrv, httpSrv)
 
 		go func() {
-			slog.Info("listening (https)", "addr", httpsSrv.Addr, "domain", *domains)
+			slog.Info("start listening (https)", "addr", httpsSrv.Addr, "domain", *domains)
 			errCh <- httpsSrv.ListenAndServeTLS("", "")
 		}()
 		go func() {
-			slog.Info("listening (http)", "addr", httpSrv.Addr)
+			slog.Info("start listening (http)", "addr", httpSrv.Addr)
 			errCh <- httpSrv.ListenAndServe()
 		}()
 	}
