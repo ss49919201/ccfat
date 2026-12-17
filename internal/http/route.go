@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"time"
 
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+
 	"github.com/ss49919201/ccfat/internal/http/accesslog"
 	"github.com/ss49919201/ccfat/internal/http/api"
 	"github.com/ss49919201/ccfat/internal/http/page"
@@ -27,5 +29,6 @@ func NewHandler(st *store.Store) http.Handler {
 	mux.Handle("POST /api/brews", api.CreateBrewHandler(st))
 
 	h := http.NewCrossOriginProtection().Handler(mux)
-	return accesslog.Middleware(h)
+	h = accesslog.Middleware(h)
+	return otelhttp.NewHandler(h, "ccfat")
 }

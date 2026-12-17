@@ -55,6 +55,18 @@ func run() error {
 		}
 	}()
 
+	shutdownTraces, err := otelx.SetupTraces(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := shutdownTraces(shutdownCtx); err != nil {
+			slog.Error("otel traces shutdown failed", "error", err)
+		}
+	}()
+
 	st, err := store.Open(ctx, *dsn)
 	if err != nil {
 		return err
