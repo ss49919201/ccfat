@@ -16,7 +16,9 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/XSAM/otelsql"
 	"github.com/go-sql-driver/mysql"
+	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
 )
 
 var (
@@ -45,8 +47,14 @@ type Store struct {
 	db *sql.DB
 }
 
+func openDB(dsn string) (*sql.DB, error) {
+	return otelsql.Open("mysql", dsn,
+		otelsql.WithAttributes(semconv.DBSystemNameMySQL),
+	)
+}
+
 func Open(ctx context.Context, dsn string) (*Store, error) {
-	db, err := sql.Open("mysql", dsn)
+	db, err := openDB(dsn)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +66,7 @@ func Open(ctx context.Context, dsn string) (*Store, error) {
 }
 
 func Migrate(ctx context.Context, dsn string) error {
-	db, err := sql.Open("mysql", dsn)
+	db, err := openDB(dsn)
 	if err != nil {
 		return err
 	}
