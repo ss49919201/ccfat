@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 
@@ -17,8 +16,6 @@ import (
 	apphttp "github.com/ss49919201/ccfat/internal/http"
 	"github.com/ss49919201/ccfat/internal/store"
 )
-
-const defaultTestDSN = "ccfat:ccfat@tcp(127.0.0.1:3306)/ccfat"
 
 // POST /api/signin が保証する振る舞い:
 //   - 正しい認証情報 → 303 /brews と、そのユーザーのセッション cookie
@@ -84,19 +81,12 @@ func assertRejectedSignIn(t *testing.T, resp *http.Response) {
 func startAPIServer(t *testing.T) (*store.Store, *httptest.Server) {
 	t.Helper()
 
-	dsn := os.Getenv("CCFAT_TEST_DSN")
-	if dsn == "" {
-		dsn = defaultTestDSN
-	}
+	dsn := createTestDatabase(t)
 
 	ctx := context.Background()
-	if err := store.Migrate(ctx, dsn); err != nil {
-		t.Skipf("MySQL unavailable (%v); start docker compose or set CCFAT_TEST_DSN", err)
-	}
+	require.NoError(t, store.Migrate(ctx, dsn))
 	st, err := store.Open(ctx, dsn)
-	if err != nil {
-		t.Skipf("MySQL unavailable (%v); start docker compose or set CCFAT_TEST_DSN", err)
-	}
+	require.NoError(t, err)
 	t.Cleanup(func() { st.Close() })
 
 	srv := httptest.NewServer(apphttp.NewHandler(st))
